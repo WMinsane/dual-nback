@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>dual NBack</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #7AB4E0;
+  --bg-light: #8DC4EB;
+  --grid-bg: #B8D8F0;
+  --grid-border: #A0C8E4;
+  --highlight: #F5D76E;
+  --btn-sound: #5B8BB4;
+  --btn-position: #5B8BB4;
+  --btn-sound-active: #E74C3C;
+  --btn-position-active: #5DADA8;
+  --bar-bg: #fff;
+  --bar-fill: #F0C040;
+  --text: #fff;
+  --start-btn: #A8D0EA;
+  --pause-btn: #5A8AAE;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.screen {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+}
+.screen.active { display: flex; }
+
+/* ===== HOME SCREEN ===== */
+#home {
+  justify-content: center;
+  gap: 20px;
+  padding: 40px 20px;
+}
+
+.home-subtitle {
+  font-size: 14px;
+  opacity: 0.8;
+  border-bottom: 1px solid rgba(255,255,255,0.3);
+  padding-bottom: 8px;
+}
+
+.home-title {
+  font-size: 48px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.brain-icon {
+  width: 165px;
+  height: 220px;
+  position: relative;
+  margin: 10px 0;
+}
+
+.brain-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.n-selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.n-label { margin-right: 4px; }
+
+.n-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 3px solid #E8A840;
+  background: #F0B850;
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s;
+}
+.n-btn:active { transform: scale(0.9); }
+
+.n-value {
+  width: 48px;
+  height: 48px;
+  background: #F0B850;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.start-btn {
+  width: 80%;
+  max-width: 300px;
+  padding: 18px;
+  border: none;
+  border-radius: 40px;
+  background: var(--start-btn);
+  color: var(--text);
+  font-size: 24px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  transition: transform 0.1s, background 0.2s;
+}
+.start-btn:active { transform: scale(0.97); background: #96C4E0; }
+
+.play-count {
+  font-size: 16px;
+  opacity: 0.9;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.play-count .badge {
+  background: #fff;
+  color: #7AB4E0;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ===== GAME SCREEN ===== */
+#game {
+  justify-content: flex-start;
+  padding: 0;
+}
+
+.progress-bar {
+  width: 85%;
+  height: 10px;
+  background: var(--bar-bg);
+  border-radius: 5px;
+  margin-top: 40px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--bar-fill);
+  border-radius: 5px;
+  width: 0%;
+  transition: width 0.3s linear;
+}
+
+.game-header {
+  width: 85%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+
+.n-display {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: 8px;
+}
+
+.pause-btn {
+  position: absolute;
+  right: 0;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: none;
+  background: var(--pause-btn);
+  color: #fff;
+  font-size: 22px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.pause-btn:active { transform: scale(0.9); }
+
+.grid-container {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0 20px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 1;
+}
+
+.cell {
+  background: var(--grid-bg);
+  border-radius: 14px;
+  aspect-ratio: 1;
+  transition: background 0.15s;
+}
+
+.cell.active {
+  background: var(--highlight);
+}
+
+.dual-buttons {
+  display: flex;
+  width: 100%;
+  height: 120px;
+  margin-top: auto;
+}
+
+.match-btn {
+  flex: 1;
+  border: none;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 0.35s ease-out;
+}
+
+.match-btn .icon {
+  font-size: 24px;
+}
+
+#soundBtn {
+  background-color: var(--btn-sound);
+}
+#soundBtn.pressed,
+#soundBtn.missed {
+  background-color: var(--btn-sound-active);
+  transition: background-color 0.12s ease-in;
+}
+
+#positionBtn {
+  background-color: var(--btn-position);
+}
+#positionBtn.pressed,
+#positionBtn.missed {
+  background-color: var(--btn-position-active);
+  transition: background-color 0.12s ease-in;
+}
+
+/* ===== RESULT SCREEN ===== */
+#result {
+  justify-content: center;
+  gap: 24px;
+  padding: 40px 20px;
+}
+
+.result-title {
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.result-stats {
+  background: rgba(255,255,255,0.15);
+  border-radius: 20px;
+  padding: 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 260px;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 18px;
+}
+
+.stat-row .label { opacity: 0.85; }
+.stat-row .value { font-weight: 700; font-size: 22px; }
+
+.stat-divider {
+  height: 1px;
+  background: rgba(255,255,255,0.2);
+}
+
+.result-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 80%;
+  max-width: 300px;
+}
+
+.result-btn {
+  padding: 16px;
+  border: none;
+  border-radius: 40px;
+  font-size: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.result-btn:active { transform: scale(0.97); }
+
+.result-btn.primary {
+  background: var(--start-btn);
+  color: #fff;
+}
+
+.result-btn.secondary {
+  background: rgba(255,255,255,0.2);
+  color: #fff;
+}
+
+/* ===== PAUSE OVERLAY ===== */
+.pause-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 100;
+  justify-content: center;
+  align-items: center;
+}
+.pause-overlay.active { display: flex; }
+
+.pause-dialog {
+  background: var(--bg);
+  border-radius: 24px;
+  padding: 40px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 260px;
+}
+
+.pause-dialog h2 { font-size: 28px; }
+
+.pause-dialog button {
+  padding: 14px;
+  border: none;
+  border-radius: 30px;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pause-dialog .resume-btn {
+  background: var(--start-btn);
+  color: #fff;
+}
+
+.pause-dialog .quit-btn {
+  background: rgba(255,255,255,0.2);
+  color: #fff;
+}
+</style>
+</head>
+<body>
+
+<!-- HOME SCREEN -->
+<div id="home" class="screen active">
+  <div class="home-subtitle">記憶力が上がる脳トレゲーム</div>
+  <div class="home-title">dual NBack</div>
+
+  <div class="brain-icon">
+    <svg viewBox="0 0 200 260" fill="none">
+      <!-- Head with brain-shaped cutout (evenodd) -->
+      <path fill-rule="evenodd" d="
+        M108 82
+        C90 80, 72 90, 64 104
+        C58 114, 54 124, 52 132
+        C48 140, 40 148, 34 154
+        C28 160, 34 164, 44 166
+        C48 168, 44 174, 46 178
+        C48 184, 44 190, 50 196
+        C54 202, 58 212, 60 226
+        L62 250 L108 250 L110 232
+        C114 218, 120 202, 128 186
+        C136 166, 142 148, 144 130
+        C146 114, 140 98, 128 88
+        C122 83, 114 81, 108 82
+        Z
+        M70 150
+        C64 140, 62 124, 66 112
+        C70 102, 78 95, 90 92
+        C98 89, 104 92, 108 90
+        C114 88, 120 90, 126 96
+        C132 102, 136 114, 136 126
+        C136 134, 132 142, 126 148
+        C120 152, 116 148, 112 152
+        C106 156, 98 156, 90 154
+        C80 152, 74 150, 70 150
+        Z
+      " fill="rgba(255,255,255,0.92)"/>
+      <!-- 3x3 grid inside brain cutout -->
+      <rect x="76" y="98" width="15" height="15" rx="3" fill="#F5D76E"/>
+      <rect x="93" y="98" width="15" height="15" rx="3" fill="rgba(165,200,225,0.55)"/>
+      <rect x="110" y="98" width="15" height="15" rx="3" fill="rgba(165,200,225,0.55)"/>
+      <rect x="76" y="115" width="15" height="15" rx="3" fill="rgba(165,200,225,0.55)"/>
+      <rect x="93" y="115" width="15" height="15" rx="3" fill="rgba(165,200,225,0.55)"/>
+      <rect x="110" y="115" width="15" height="15" rx="3" fill="rgba(165,200,225,0.55)"/>
+      <rect x="76" y="132" width="15" height="15" rx="3" fill="rgba(165,200,225,0.55)"/>
+      <rect x="93" y="132" width="15" height="15" rx="3" fill="rgba(165,200,225,0.55)"/>
+      <rect x="110" y="132" width="15" height="15" rx="3" fill="rgba(165,200,225,0.55)"/>
+      <!-- ? with sparkle -->
+      <text x="150" y="82" fill="rgba(255,255,255,0.85)" font-size="22" font-weight="bold" font-family="sans-serif">?</text>
+      <line x1="148" y1="64" x2="150" y2="69" stroke="rgba(255,255,255,0.6)" stroke-width="2" stroke-linecap="round"/>
+      <line x1="158" y1="62" x2="158" y2="68" stroke="rgba(255,255,255,0.6)" stroke-width="2" stroke-linecap="round"/>
+      <line x1="166" y1="68" x2="164" y2="73" stroke="rgba(255,255,255,0.6)" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <div class="n-selector">
+    <span class="n-label">N =</span>
+    <button class="n-btn" onclick="changeN(-1)">◀</button>
+    <div class="n-value" id="nValue">2</div>
+    <button class="n-btn" onclick="changeN(1)">▶</button>
+  </div>
+
+  <button class="start-btn" onclick="startGame()">スタート</button>
+
+  <div class="play-count">
+    今日遊んだ回数 <strong id="playCount">0</strong> 回
+    <span class="badge" id="playBadge">頑張ろう! 0/5</span>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game" class="screen">
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <div class="game-header">
+    <div class="n-display">N = <span id="gameN">2</span></div>
+    <button class="pause-btn" onclick="togglePause()">❚❚</button>
+  </div>
+
+  <div class="grid-container">
+    <div class="grid" id="grid">
+      <div class="cell" data-index="0"></div>
+      <div class="cell" data-index="1"></div>
+      <div class="cell" data-index="2"></div>
+      <div class="cell" data-index="3"></div>
+      <div class="cell" data-index="4"></div>
+      <div class="cell" data-index="5"></div>
+      <div class="cell" data-index="6"></div>
+      <div class="cell" data-index="7"></div>
+      <div class="cell" data-index="8"></div>
+    </div>
+  </div>
+
+  <div class="dual-buttons">
+    <button class="match-btn" id="soundBtn" onclick="pressSound()">
+      SOUND
+      <span class="icon">♪</span>
+    </button>
+    <button class="match-btn" id="positionBtn" onclick="pressPosition()">
+      POSITION
+      <span class="icon">▪</span>
+    </button>
+  </div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="result" class="screen">
+  <div class="result-title">結果</div>
+  <div class="result-stats">
+    <div class="stat-row">
+      <span class="label">N</span>
+      <span class="value" id="resultN">2</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-row">
+      <span class="label">位置の正解率</span>
+      <span class="value" id="resultPosition">0%</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-row">
+      <span class="label">音の正解率</span>
+      <span class="value" id="resultSound">0%</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-row">
+      <span class="label">総合スコア</span>
+      <span class="value" id="resultTotal">0%</span>
+    </div>
+  </div>
+  <div class="result-buttons">
+    <button class="result-btn primary" onclick="startGame()">もう一回</button>
+    <button class="result-btn secondary" onclick="goHome()">ホームに戻る</button>
+  </div>
+</div>
+
+<!-- PAUSE OVERLAY -->
+<div class="pause-overlay" id="pauseOverlay">
+  <div class="pause-dialog">
+    <h2>一時停止</h2>
+    <button class="resume-btn" onclick="togglePause()">再開</button>
+    <button class="quit-btn" onclick="quitGame()">やめる</button>
+  </div>
+</div>
+
+<script>
+const SOUNDS = ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C5'];
+const TRIAL_COUNT = 20;
+const STIMULUS_DURATION = 750;
+const INTERVAL = 2500;
+const FEEDBACK_DELAY = 350;
+
+let n = 2;
+let trials = [];
+let currentTrial = 0;
+let soundPressed = false;
+let positionPressed = false;
+let paused = false;
+let gameTimer = null;
+let stimulusTimer = null;
+let feedbackTimer = null;
+let playCountToday = 0;
+
+let stats = {
+  positionHits: 0, positionMisses: 0, positionFalse: 0,
+  soundHits: 0, soundMisses: 0, soundFalse: 0,
+  positionTotal: 0, soundTotal: 0
+};
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playTone(noteIndex) {
+  const freqs = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = freqs[noteIndex];
+  gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.4);
+}
+
+function changeN(delta) {
+  n = Math.max(1, Math.min(9, n + delta));
+  document.getElementById('nValue').textContent = n;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function generateTrials() {
+  const total = TRIAL_COUNT + n;
+  const t = [];
+  for (let i = 0; i < total; i++) {
+    let pos = Math.floor(Math.random() * 9);
+    let sound = Math.floor(Math.random() * SOUNDS.length);
+
+    if (i >= n) {
+      const matchChance = 0.3;
+      if (Math.random() < matchChance) pos = t[i - n].position;
+      if (Math.random() < matchChance) sound = t[i - n].sound;
+    }
+
+    t.push({ position: pos, sound: sound });
+  }
+  return t;
+}
+
+function startGame() {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  trials = generateTrials();
+  currentTrial = 0;
+  soundPressed = false;
+  positionPressed = false;
+  paused = false;
+  stats = {
+    positionHits: 0, positionMisses: 0, positionFalse: 0,
+    soundHits: 0, soundMisses: 0, soundFalse: 0,
+    positionTotal: 0, soundTotal: 0
+  };
+
+  document.getElementById('gameN').textContent = n;
+  document.getElementById('pauseOverlay').classList.remove('active');
+  showScreen('game');
+  resetButtons();
+  nextTrial();
+}
+
+function nextTrial() {
+  resetButtons();
+  clearCells();
+
+  if (currentTrial >= trials.length) {
+    endGame();
+    return;
+  }
+
+  const trial = trials[currentTrial];
+  soundPressed = false;
+  positionPressed = false;
+
+  const progress = (currentTrial / trials.length) * 100;
+  document.getElementById('progressFill').style.width = progress + '%';
+
+  const cells = document.querySelectorAll('.cell');
+  cells[trial.position].classList.add('active');
+  playTone(trial.sound);
+
+  stimulusTimer = setTimeout(() => clearCells(), STIMULUS_DURATION);
+
+  currentTrial++;
+
+  gameTimer = setTimeout(() => {
+    if (paused) return;
+    scoreAndShowFeedback();
+    feedbackTimer = setTimeout(() => {
+      if (!paused) nextTrial();
+    }, FEEDBACK_DELAY);
+  }, INTERVAL);
+}
+
+function scoreAndShowFeedback() {
+  const idx = currentTrial - 1;
+  if (idx < n) return;
+
+  const isPositionMatch = trials[idx].position === trials[idx - n].position;
+  const isSoundMatch = trials[idx].sound === trials[idx - n].sound;
+
+  if (isPositionMatch) {
+    stats.positionTotal++;
+    if (positionPressed) stats.positionHits++;
+    else {
+      stats.positionMisses++;
+      document.getElementById('positionBtn').classList.add('missed');
+    }
+  } else {
+    if (positionPressed) stats.positionFalse++;
+  }
+
+  if (isSoundMatch) {
+    stats.soundTotal++;
+    if (soundPressed) stats.soundHits++;
+    else {
+      stats.soundMisses++;
+      document.getElementById('soundBtn').classList.add('missed');
+    }
+  } else {
+    if (soundPressed) stats.soundFalse++;
+  }
+}
+
+function clearCells() {
+  document.querySelectorAll('.cell').forEach(c => c.classList.remove('active'));
+}
+
+function resetButtons() {
+  const sb = document.getElementById('soundBtn');
+  const pb = document.getElementById('positionBtn');
+  sb.classList.remove('pressed', 'missed');
+  pb.classList.remove('pressed', 'missed');
+  clearTimeout(sb._fadeTimer);
+  clearTimeout(pb._fadeTimer);
+}
+
+function flashButton(btn) {
+  btn.classList.remove('pressed');
+  void btn.offsetWidth;
+  btn.classList.add('pressed');
+  clearTimeout(btn._fadeTimer);
+  btn._fadeTimer = setTimeout(() => btn.classList.remove('pressed'), 250);
+}
+
+function pressSound() {
+  if (paused || currentTrial === 0) return;
+  soundPressed = true;
+  flashButton(document.getElementById('soundBtn'));
+}
+
+function pressPosition() {
+  if (paused || currentTrial === 0) return;
+  positionPressed = true;
+  flashButton(document.getElementById('positionBtn'));
+}
+
+function togglePause() {
+  paused = !paused;
+  document.getElementById('pauseOverlay').classList.toggle('active', paused);
+  if (!paused) {
+    nextTrial();
+  } else {
+    clearTimeout(gameTimer);
+    clearTimeout(stimulusTimer);
+    clearTimeout(feedbackTimer);
+  }
+}
+
+function quitGame() {
+  clearTimeout(gameTimer);
+  clearTimeout(stimulusTimer);
+  clearTimeout(feedbackTimer);
+  paused = false;
+  document.getElementById('pauseOverlay').classList.remove('active');
+  goHome();
+}
+
+function endGame() {
+  clearTimeout(gameTimer);
+  clearTimeout(stimulusTimer);
+  clearTimeout(feedbackTimer);
+
+  playCountToday++;
+  document.getElementById('playCount').textContent = playCountToday;
+  document.getElementById('playBadge').textContent =
+    (playCountToday >= 5 ? 'すごい!' : '頑張ろう!') + ' ' + playCountToday + '/5';
+
+  const posAcc = stats.positionTotal > 0
+    ? Math.round((stats.positionHits / (stats.positionTotal + stats.positionFalse)) * 100)
+    : (stats.positionFalse > 0 ? 0 : 100);
+  const sndAcc = stats.soundTotal > 0
+    ? Math.round((stats.soundHits / (stats.soundTotal + stats.soundFalse)) * 100)
+    : (stats.soundFalse > 0 ? 0 : 100);
+  const totalAcc = Math.round((posAcc + sndAcc) / 2);
+
+  document.getElementById('resultN').textContent = n;
+  document.getElementById('resultPosition').textContent = posAcc + '%';
+  document.getElementById('resultSound').textContent = sndAcc + '%';
+  document.getElementById('resultTotal').textContent = totalAcc + '%';
+
+  showScreen('result');
+}
+
+function goHome() {
+  showScreen('home');
+}
+
+document.addEventListener('keydown', (e) => {
+  if (document.getElementById('game').classList.contains('active') && !paused) {
+    if (e.key === 'a' || e.key === 'A') pressSound();
+    if (e.key === 'l' || e.key === 'L') pressPosition();
+  }
+  if (e.key === ' ') {
+    e.preventDefault();
+    if (document.getElementById('game').classList.contains('active')) togglePause();
+  }
+});
+</script>
+</body>
+</html>
