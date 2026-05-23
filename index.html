@@ -116,6 +116,48 @@ html, body {
   font-weight: 700;
 }
 
+.interval-slider {
+  width: 80%;
+  max-width: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.interval-slider label {
+  font-size: 16px;
+  opacity: 0.9;
+}
+
+.interval-slider input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255,255,255,0.3);
+  outline: none;
+}
+
+.interval-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #F0B850;
+  border: 3px solid #E8A840;
+  cursor: pointer;
+}
+
+.interval-slider input[type="range"]::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #F0B850;
+  border: 3px solid #E8A840;
+  cursor: pointer;
+}
+
 .start-btn {
   width: 80%;
   max-width: 300px;
@@ -453,6 +495,11 @@ html, body {
     <button class="n-btn" onclick="changeN(1)">▶</button>
   </div>
 
+  <div class="interval-slider">
+    <label>間隔 <strong id="intervalLabel">2.5</strong>秒</label>
+    <input type="range" id="intervalRange" min="1.5" max="5.0" step="0.1" value="2.5" oninput="changeInterval(this.value)">
+  </div>
+
   <button class="start-btn" onclick="startGame()">スタート</button>
 
   <div class="play-count">
@@ -541,7 +588,7 @@ html, body {
 const SOUNDS = ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C5'];
 const TRIAL_COUNT = 20;
 const STIMULUS_DURATION = 750;
-const INTERVAL = 2500;
+let INTERVAL = 2500;
 const FEEDBACK_DELAY = 350;
 
 let n = 2;
@@ -580,6 +627,11 @@ function playTone(noteIndex) {
 function changeN(delta) {
   n = Math.max(1, Math.min(9, n + delta));
   document.getElementById('nValue').textContent = n;
+}
+
+function changeInterval(val) {
+  INTERVAL = Math.round(val * 1000);
+  document.getElementById('intervalLabel').textContent = val;
 }
 
 function showScreen(id) {
